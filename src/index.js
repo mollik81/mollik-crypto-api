@@ -3,6 +3,7 @@ import { serve } from "@hono/node-server";
 import { paymentMiddleware, x402ResourceServer } from "@x402/hono";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { HTTPFacilitatorClient } from "@x402/core/server";
+import { facilitator } from "@payai/facilitator";
 
 // Mollik Crypto Prices API — second paid API, same proven pattern as
 // the Daily Quote API (v1.1.4). Payments go straight to Mollik's
@@ -25,9 +26,12 @@ const ACCEPTS_ENTRY = {
   extra: { name: "USD Coin", version: "2" },
 };
 
-const facilitatorClient = new HTTPFacilitatorClient({
-  url: "https://facilitator.payai.network",
-});
+// Authenticated facilitator: @payai/facilitator reads
+// PAYAI_API_KEY_ID / PAYAI_API_KEY_SECRET from the environment and
+// signs requests, drawing on the account's free credits. Without
+// this, settlement stops once the anonymous per-wallet free
+// allowance runs out.
+const facilitatorClient = new HTTPFacilitatorClient(facilitator);
 const resourceServer = new x402ResourceServer(facilitatorClient).register(
   "eip155:8453",
   new ExactEvmScheme(),
